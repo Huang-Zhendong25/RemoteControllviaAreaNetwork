@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>灯光控制</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        font-family: Arial, sans-serif;
+      }
+      body {
+        max-width: 480px;
+        margin: 20px auto;
+        padding: 0 15px;
+        font-size: 16px;
+      }
+      .mode-switch {
+        display: flex;
+        margin-bottom: 20px;
+        border-radius: 8px;
+        overflow: hidden;
+        border: 1px solid #ccc;
+      }
+      .mode-btn {
+        flex: 1;
+        padding: 12px;
+        text-align: center;
+        background: #f9f9f9;
+        cursor: pointer;
+        border: none;
+        font-size: 15px;
+      }
+      .mode-btn.active {
+        background: #007bff;
+        color: white;
+      }
+      .section {
+        margin: 20px 0;
+      }
+      .section h3 {
+        font-size: 18px;
+        color: #333;
+        margin-bottom: 10px;
+      }
+      .btn-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+      .btn {
+        padding: 12px 14px;
+        border: 1px solid #ccc;
+        border-radius: 8px;
+        background: #f9f9f9;
+        cursor: pointer;
+        flex: 1;
+        min-width: 80px;
+        text-align: center;
+        font-size: 15px;
+      }
+      .btn.active {
+        background: #007bff;
+        color: white;
+        border-color: #007bff;
+      }
+      input {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        font-size: 16px;
+      }
+      .send-btn {
+        width: 100%;
+        padding: 15px;
+        background: #28a745;
+        color: white;
+        font-size: 18px;
+        border: none;
+        border-radius: 10px;
+        margin-top: 20px;
+        cursor: pointer;
+      }
+      .msg {
+        padding: 12px;
+        border-radius: 8px;
+        margin-top: 15px;
+        text-align: center;
+      }
+      .success {
+        background: #d4edda;
+        color: #155724;
+      }
+      .error {
+        background: #f8d7da;
+        color: #721c24;
+      }
+      .mode-panel {
+        display: none;
+      }
+      .mode-panel.active {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>灯光参数控制</h2>
+
+    <div class="mode-switch">
+      <button
+        class="mode-btn {% if current_mode == 'calibration' %}active{% endif %}"
+        data-mode="calibration"
+      >
+        装调模式光源参数
+      </button>
+      <button
+        class="mode-btn {% if current_mode == 'photometry' %}active{% endif %}"
+        data-mode="photometry"
+      >
+        重光照测试光源参数
+      </button>
+    </div>
+
+    <form
+      id="calibrationForm"
+      class="mode-panel {% if current_mode == 'calibration' %}active{% endif %}"
+      method="post"
+      action="/send_calibration"
+    >
+      <input type="hidden" id="region_val" name="region" value="0" />
+      <input type="hidden" id="channel_val" name="channel" value="0" />
+      <input type="hidden" id="state_val" name="state" value="0" />
+
+      <div class="section">
+        <h3>灯 ID</h3>
+        <input
+          type="number"
+          name="light_id"
+          value="{{ default_light_id }}"
+          min="1"
+        />
+      </div>
+
+      <div class="section">
+        <h3>亮度 (0-255)</h3>
+        <input
+          type="number"
+          name="brightness"
+          value="{{ default_brightness }}"
+          min="0"
+          max="255"
+        />
+      </div>
+
+      <div class="section">
+        <h3>区域选择（可多选）</h3>
+        <div class="btn-group" data-group="region">
+          <div class="btn" data-val="0">无</div>
+          <div class="btn" data-val="1">中心</div>
+          <div class="btn" data-val="2">环形</div>
+          <div class="btn" data-val="4">边缘</div>
+          <div class="btn" data-val="7">全部</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>通道选择（可多选）</h3>
+        <div class="btn-group" data-group="channel">
+          <div class="btn" data-val="0">无</div>
+          <div class="btn" data-val="1">R</div>
+          <div class="btn" data-val="2">G</div>
+          <div class="btn" data-val="4">B</div>
+          <div class="btn" data-val="8">W</div>
+          <div class="btn" data-val="16">A</div>
+          <div class="btn" data-val="32">C</div>
+          <div class="btn" data-val="255">全部</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>开关状态</h3>
+        <div class="btn-group" data-group="state">
+          <div class="btn" data-val="0">关闭</div>
+          <div class="btn" data-val="1">打开</div>
+        </div>
+      </div>
+
+      <button type="submit" class="send-btn">发送装调模式指令</button>
+    </form>
+
+    <form
+      id="photometryForm"
+      class="mode-panel {% if current_mode == 'photometry' %}active{% endif %}"
+      method="post"
+      action="/send_photometry"
+    >
+      <input type="hidden" id="photometry_state_val" name="state" value="0" />
+
+      <div class="section">
+        <h3>灯 ID</h3>
+        <input
+          type="number"
+          name="light_id"
+          value="{{ default_light_id }}"
+          min="1"
+        />
+      </div>
+
+      <div class="section">
+        <h3>颜色X坐标</h3>
+        <input
+          type="number"
+          name="color_x"
+          value="{{ default_color_x }}"
+          min="0"
+          max="65535"
+        />
+      </div>
+
+      <div class="section">
+        <h3>颜色Y坐标</h3>
+        <input
+          type="number"
+          name="color_y"
+          value="{{ default_color_y }}"
+          min="0"
+          max="65535"
+        />
+      </div>
+
+      <div class="section">
+        <h3>亮度 (0-255)</h3>
+        <input
+          type="number"
+          name="brightness"
+          value="{{ default_brightness }}"
+          min="0"
+          max="255"
+        />
+      </div>
+
+      <div class="section">
+        <h3>开关状态</h3>
+        <div class="btn-group" data-group="photometry_state">
+          <div class="btn" data-val="0">关闭</div>
+          <div class="btn" data-val="1">打开</div>
+        </div>
+      </div>
+
+      <button type="submit" class="send-btn">发送重光照测试模式指令</button>
+    </form>
+
+    {% if message %}
+    <div class="msg {{ 'success' if success else 'error' }}">{{ message }}</div>
+    {% endif %}
+
+    <script>
+      // 模式切换
+      document.querySelectorAll(".mode-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          window.location.href = "/?mode=" + btn.dataset.mode;
+        });
+      });
+
+      // 按钮选择逻辑（✅ 无/全部 可点击取消）
+      document.querySelectorAll(".btn-group").forEach((group) => {
+        const name = group.dataset.group;
+        const hiddenInput = document.getElementById(
+          name === "photometry_state" ? "photometry_state_val" : `${name}_val`,
+        );
+        const btns = group.querySelectorAll(".btn");
+
+        btns.forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const val = parseInt(btn.dataset.val);
+            const isSpecial =
+              (name === "region" && (val === 0 || val === 7)) ||
+              (name === "channel" && (val === 0 || val === 255));
+
+            // ✅ 关键修复：无 / 全部 可点击取消
+            if (isSpecial) {
+              const isActive = btn.classList.contains("active");
+              btns.forEach((b) => b.classList.remove("active"));
+
+              if (isActive) {
+                hiddenInput.value = 0;
+              } else {
+                btn.classList.add("active");
+                hiddenInput.value = val;
+              }
+              return;
+            }
+
+            // 单选（状态）
+            if (name === "state" || name === "photometry_state") {
+              btns.forEach((b) => b.classList.remove("active"));
+              btn.classList.add("active");
+              hiddenInput.value = val;
+              return;
+            }
+
+            // 普通多选
+            btn.classList.toggle("active");
+            let sum = 0;
+            group
+              .querySelectorAll(".btn.active")
+              .forEach((b) => (sum += parseInt(b.dataset.val)));
+            hiddenInput.value = sum;
+          });
+        });
+      });
+
+      // ✅ 发送后清空所有选中（回到初始状态）
+      window.addEventListener("load", () => {
+        if (window.performance && window.performance.navigation.type === 1) {
+          document
+            .querySelectorAll(".btn")
+            .forEach((btn) => btn.classList.remove("active"));
+          document.getElementById("region_val").value = 0;
+          document.getElementById("channel_val").value = 0;
+          document.getElementById("state_val").value = 0;
+          document.getElementById("photometry_state_val").value = 0;
+        }
+      });
+    </script>
+  </body>
+</html>
